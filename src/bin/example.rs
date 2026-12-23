@@ -25,11 +25,20 @@ impl<'t> Drop for World<'t> {
     }
 }
 
-struct World2<'t>(&'t World<'t>);
+struct World2<'t> {
+    prev: Option<&'t World2<'t>>,
+    name: String,
+    world: &'t World<'t>,
+}
 
 impl<'t> Drop for World2<'t> {
     fn drop(&mut self) {
-        eprintln!("World2 {} dropped", self.0.0.0)
+        eprintln!(
+            "World2 {} dropped, with world {} and prev {:?}",
+            self.name,
+            self.world.0.0,
+            self.prev.map(|s| &s.name)
+        )
     }
 }
 
@@ -85,7 +94,16 @@ fn main() {
         r.say();
         let r2 = dropper.alloc_hi(Hi("2".into()));
         let w = dropper.alloc_world(World(r2));
-        dropper.alloc_world2(World2(w));
+        let w2_0 = dropper.alloc_world2(World2 {
+            prev: None,
+            name: "first".into(),
+            world: w,
+        });
+        let _w2_1 = dropper.alloc_world2(World2 {
+            prev: Some(w2_0),
+            name: "second".into(),
+            world: w,
+        });
     }
 
     bump.reset();
