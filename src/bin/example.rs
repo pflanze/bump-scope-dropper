@@ -100,10 +100,17 @@ fn main() {
             world: w,
         });
         let _w2_1 = dropper.alloc_world2(World2 {
-            prev: Some(w2_0),
+            prev: None,
             name: "second".into(),
             world: w,
         });
+        let _w2_2 = dropper.alloc_world2(World2 {
+            prev: Some(w2_0),
+            name: "third".into(),
+            world: w,
+        });
+        // Ah, now UB here
+        _w2_1.prev = Some(_w2_2);
     }
 
     bump.reset();
