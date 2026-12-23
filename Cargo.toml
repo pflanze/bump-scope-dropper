@@ -4,6 +4,8 @@ version = "0.1.0"
 authors = ["Christian Jaeger <ch@christianjaeger.ch>"]
 edition = "2024"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/pflanze/bump-scope-dropper"
+keywords = [ "bump", "bump-scope" ]
 
 [dependencies]
 bump-scope = { version = "3.0.3" }
