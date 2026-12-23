@@ -56,20 +56,20 @@ impl<'b> MultiDropper<'b> {
         Self { hi, world, world2 }
     }
 
-    fn alloc_hi(&self, val: Hi) -> &mut Hi {
+    fn alloc_hi(&self, val: Hi) -> &Hi {
         self.hi.alloc(val)
     }
 
-    fn alloc_world<'s>(&'s self, val: World<'s>) -> &'s mut World<'s> {
+    fn alloc_world<'s>(&'s self, val: World<'s>) -> &'s World<'s> {
         let val_static = unsafe { transmute::<World<'s>, World<'static>>(val) };
         let r = self.world.alloc(val_static);
-        unsafe { transmute::<&mut World<'static>, &mut World<'s>>(r) }
+        unsafe { transmute::<&World<'static>, &World<'s>>(r) }
     }
 
-    fn alloc_world2<'s>(&'s self, val: World2<'s>) -> &'s mut World2<'s> {
+    fn alloc_world2<'s>(&'s self, val: World2<'s>) -> &'s World2<'s> {
         let val_static = unsafe { transmute::<World2<'s>, World2<'static>>(val) };
         let r = self.world2.alloc(val_static);
-        unsafe { transmute::<&mut World2<'static>, &mut World2<'s>>(r) }
+        unsafe { transmute::<&World2<'static>, &World2<'s>>(r) }
     }
 }
 
@@ -109,8 +109,8 @@ fn main() {
             name: "third".into(),
             world: w,
         });
-        // Ah, now UB here
-        _w2_1.prev = Some(_w2_2);
+        // Ah, now UB here--now can't compile this
+        // _w2_1.prev = Some(_w2_2);
     }
 
     bump.reset();
