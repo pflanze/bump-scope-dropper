@@ -12,9 +12,8 @@ use std::{
 use bump_scope::{Bump, NoDrop};
 
 pub trait ProxyDrop: Sized {
-    unsafe fn proxy_drop(this: *mut Self) {
-        let this: &mut Self = unsafe { &mut *this };
-        let this: &mut ManuallyDrop<Self> = unsafe { transmute(this) };
+    unsafe fn proxy_drop(this: *mut ManuallyDrop<Self>) {
+        let this = unsafe { &mut *this };
         let _this = unsafe { ManuallyDrop::take(this) };
     }
 }
@@ -23,7 +22,7 @@ struct DropperRef {
     // Hmm, will it be OK with unknown length (or, more to the point,
     // no bytes actually in the cell)? Miri is happy so far.
     addr: *const UnsafeCell<ManuallyDrop<()>>,
-    proxy_drop: fn(*mut ManuallyDrop<()>),
+    proxy_drop: unsafe fn(*mut ManuallyDrop<()>),
 }
 
 pub struct DynDropper<'b> {
@@ -51,7 +50,7 @@ impl<'b> DynDropper<'b> {
 
         let addr: *const UnsafeCell<ManuallyDrop<T>> = r;
         let addr = addr as *const UnsafeCell<ManuallyDrop<()>>;
-        let proxy_drop: unsafe fn(*mut T) = T::proxy_drop as unsafe fn(_);
+        let proxy_drop: unsafe fn(*mut ManuallyDrop<T>) = T::proxy_drop;
         let proxy_drop = unsafe { transmute(proxy_drop) };
         to_drop.push(DropperRef { proxy_drop, addr });
         unsafe {
