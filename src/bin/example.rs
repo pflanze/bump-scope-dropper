@@ -1,7 +1,9 @@
 use bump_scope::Bump;
-use bump_scope_dropper::Dropper;
+use bump_scope_dropper::{DynDropper, ProxyDrop};
 
 struct Hi(String);
+
+impl ProxyDrop for Hi {}
 
 impl Hi {
     fn say(&self) {
@@ -17,6 +19,8 @@ impl Drop for Hi {
 
 struct World<'t>(&'t Hi);
 
+impl<'t> ProxyDrop for World<'t> {}
+
 impl<'t> Drop for World<'t> {
     fn drop(&mut self) {
         eprintln!("World {} dropped", self.0.0)
@@ -28,15 +32,13 @@ fn main() {
 
     for _ in 0..2 {
         let bump = bump.begin_scope();
-        // Can't change the order of these, or the program will not compile:
-        let hi_dropper = Dropper::new_in(&bump);
-        let world_dropper = Dropper::new_in(&bump);
+        let dropper = DynDropper::new_in(&bump);
 
-        let r = hi_dropper.alloc(Hi("1".into()));
-        world_dropper.alloc(World(r));
+        let r = dropper.alloc_drop(Hi("1".into()));
+        dropper.alloc_drop(World(r));
         r.say();
-        let r2 = hi_dropper.alloc(Hi("2".into()));
-        world_dropper.alloc(World(r2));
+        let r2 = dropper.alloc_drop(Hi("2".into()));
+        dropper.alloc_drop(World(r2));
     }
 
     bump.reset();
