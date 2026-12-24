@@ -17,13 +17,20 @@ impl Drop for Hi {
     }
 }
 
-struct World<'t>(&'t Hi);
+struct World<'t> {
+    prev: Option<&'t World<'t>>,
+    hi: &'t Hi,
+}
 
 impl<'t> ProxyDrop for World<'t> {}
 
 impl<'t> Drop for World<'t> {
     fn drop(&mut self) {
-        eprintln!("World {} dropped", self.0.0)
+        eprintln!(
+            "World {} dropped, with prev {:?}",
+            self.hi.0,
+            self.prev.map(|s| &s.hi.0)
+        )
     }
 }
 
@@ -34,11 +41,13 @@ fn main() {
         let bump = bump.begin_scope();
         let dropper = DynDropper::new_in(&bump);
 
-        let r = dropper.alloc_drop(Hi("1".into()));
-        dropper.alloc_drop(World(r));
-        r.say();
-        let r2 = dropper.alloc_drop(Hi("2".into()));
-        dropper.alloc_drop(World(r2));
+        let hi = dropper.alloc_drop(Hi("1".into()));
+        let w1 = dropper.alloc_drop(World { prev: None, hi });
+        hi.say();
+        let hi = dropper.alloc_drop(Hi("2".into()));
+        let w2 = dropper.alloc_drop(World { prev: None, hi });
+        // Causes UB again
+        // w1.prev = Some(w2);
     }
 
     bump.reset();
